@@ -54,9 +54,11 @@ import com.tactical.seccam.ui.components.KeyValue
 import com.tactical.seccam.ui.components.LivePlayer
 import com.tactical.seccam.ui.components.SectionHeader
 import com.tactical.seccam.ui.components.TacButton
+import com.tactical.seccam.ui.components.TacField
 import com.tactical.seccam.ui.components.TacSlider
 import com.tactical.seccam.ui.components.ToggleRow
 import com.tactical.seccam.ui.components.TopBar
+import com.tactical.seccam.ui.components.TvpnBanner
 import com.tactical.seccam.ui.components.streamColor
 import com.tactical.seccam.ui.theme.Tac
 import kotlinx.coroutines.launch
@@ -73,6 +75,9 @@ fun CameraDetailScreen(repo: Repository, cameraId: String, onBack: () -> Unit, o
     var busy by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Rename: null = not editing (show the server's name).
+    var nameDraft by remember(cameraId) { mutableStateOf<String?>(null) }
+    var renaming by remember { mutableStateOf(false) }
     // Slider drafts so dragging doesn't spam the server; committed on release.
     val drafts = remember { mutableStateMapOf<String, ListenerSettings>() }
 
@@ -106,6 +111,7 @@ fun CameraDetailScreen(repo: Repository, cameraId: String, onBack: () -> Unit, o
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 14.dp)) {
                 Spacer(Modifier.height(12.dp))
+                TvpnBanner(repo, Modifier.padding(bottom = 12.dp))
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(3.dp)).clickable { fullscreen = true }) {
                     LivePlayer(cam.id, Modifier.fillMaxSize(), online = cam.status.online)
                 }
@@ -179,6 +185,22 @@ fun CameraDetailScreen(repo: Repository, cameraId: String, onBack: () -> Unit, o
                 error?.let { Text(it, style = Tac.DataSmall.copy(color = Tac.Red), modifier = Modifier.padding(top = 8.dp)) }
 
                 SectionHeader("Unit")
+                GlassPanel(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    val name = nameDraft ?: cam.name
+                    val canSave = !renaming && name.trim().isNotEmpty() && name.trim() != cam.name
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TacField("Name", name, { nameDraft = it.take(64) }, Modifier.weight(1f), placeholder = "Camera name")
+                        TacButton(if (renaming) "Saving…" else "Rename", {
+                            scope.launch {
+                                renaming = true; error = null
+                                runCatching { repo.upsertCamera(repo.api.updateCamera(cam.id, org.json.JSONObject().put("name", name.trim()))) }
+                                    .onSuccess { nameDraft = null }
+                                    .onFailure { error = it.message }
+                                renaming = false
+                            }
+                        }, Modifier.padding(bottom = 6.dp), enabled = canSave)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TacButton(if (cam.enabled) "Disable feed" else "Enable feed", {
                         scope.launch { runCatching { repo.upsertCamera(repo.api.updateCamera(cam.id, org.json.JSONObject().put("enabled", !cam.enabled))) }.onFailure { error = it.message } }

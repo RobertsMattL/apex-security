@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backoffMs, DEFAULT_RETRY } from '../src/notifications/NotificationService.js';
 import { api, FakeClipRecorder, personFrame, setupAndLogin, sleep, startApp, TestClient } from './helpers.js';
 
@@ -46,6 +46,20 @@ describe('auth and camera credentials', () => {
     expect(s.app.cameras.sourceUrl(camera.id)).toBe('rtsp://user:s3cret@10.0.0.9:554/stream1');
     const raw = s.app.db.prepare('SELECT password_enc FROM cameras').get() as { password_enc: string };
     expect(raw.password_enc).not.toContain('s3cret');
+  });
+
+  it('renames a camera without touching its stream or credentials', async () => {
+    const s = await boot();
+    const t = await setupAndLogin(s.base);
+    const { camera } = await addCamera(s, t.accessToken);
+    const setPath = vi.spyOn(s.app.rtsp, 'setPath');
+    const r = await api(s.base, `/api/cameras/${camera.id}`, { method: 'PATCH', token: t.accessToken, body: { name: '  Front gate ' } });
+    expect(r.status).toBe(200);
+    expect(r.body.name).toBe('Front gate');
+    expect(s.app.cameras.name(camera.id)).toBe('Front gate');
+    expect(s.app.cameras.sourceUrl(camera.id)).toBe('rtsp://user:s3cret@10.0.0.9:554/stream1');
+    expect(setPath).not.toHaveBeenCalled();
+    expect((await api(s.base, `/api/cameras/${camera.id}`, { method: 'PATCH', token: t.accessToken, body: { name: ' ' } })).status).toBe(400);
   });
 
   it('rotates refresh tokens', async () => {

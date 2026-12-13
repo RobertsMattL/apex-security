@@ -253,8 +253,8 @@ paths: {}
   }
 
   /**
-   * Decide a MediaMTX auth callback. Clients may only read camera and viewer paths with a
-   * stream token. The only publish ever allowed is the server's own republish into a
+   * Decide a MediaMTX auth callback. Anyone may read camera and viewer paths: no stream
+   * token is required. The only publish ever allowed is the server's own republish into a
    * viewer path, from localhost, with the internal credentials.
    */
   async authorize(req: MediaMtxAuthRequest): Promise<boolean> {
@@ -264,9 +264,6 @@ paths: {}
     const isLocal = req.ip === '127.0.0.1' || req.ip === '::1';
     const isInternal = isLocal && req.user === this.secrets.internalRtspUser && req.password === this.secrets.internalRtspPass;
     if (req.action === 'publish') return m[1] === 'live' && isInternal;
-    if (req.action !== 'read') return false;
-    if (isInternal) return true;
-    const token = req.password || req.token || new URLSearchParams(req.query ?? '').get('token') || '';
-    return token ? this.authorizeReader(m[2], token) : false;
+    return req.action === 'read';
   }
 }

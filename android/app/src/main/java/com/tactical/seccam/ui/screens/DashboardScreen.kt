@@ -52,6 +52,7 @@ import com.tactical.seccam.ui.components.SectionHeader
 import com.tactical.seccam.ui.components.StatusPip
 import com.tactical.seccam.ui.components.TacButton
 import com.tactical.seccam.ui.components.TopBar
+import com.tactical.seccam.ui.components.TvpnBanner
 import com.tactical.seccam.ui.components.cornerBrackets
 import com.tactical.seccam.ui.components.streamColor
 import com.tactical.seccam.ui.theme.Tac
@@ -89,6 +90,7 @@ fun DashboardScreen(
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column {
+                        TvpnBanner(repo, Modifier.padding(top = 10.dp))
                         error?.let { Text("⚠ $it", style = Tac.DataSmall.copy(color = Tac.Amber), modifier = Modifier.padding(top = 10.dp)) }
                         StatsStrip(cameras, unread)
                         SectionHeader("Cameras") { Text("${cameras.size} UNITS", style = Tac.DataSmall) }

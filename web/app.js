@@ -597,6 +597,33 @@ function cameraView(id) {
   let probe = null, busy = false, confirmDelete = false, err = '';
   const drafts = new Map();
 
+  // Rename: one input kept across updates so status pushes don't wipe what's being typed.
+  let renaming = false, nameDirty = false;
+  const nameInput = h('input.input', { maxlength: '64', spellcheck: 'false', placeholder: 'Camera name',
+    oninput: () => { nameDirty = true; refreshRename(); },
+    onkeydown: (e) => { if (e.key === 'Enter') saveName(); else if (e.key === 'Escape') { nameDirty = false; syncName(); nameInput.blur(); } } });
+  const saveNameBtn = btn('Rename', () => saveName(), { small: true });
+  const renameRow = h('div', { style: { display: 'flex', gap: '10px', alignItems: 'flex-end' } },
+    h('label.field', { style: { flex: '1', margin: '0' } }, h('span.label', { text: 'Name' }), nameInput), saveNameBtn);
+  const cur = () => state.cameras.find((x) => x.id === id);
+  function refreshRename() {
+    const v = nameInput.value.trim();
+    saveNameBtn.disabled = renaming || !v || v === cur()?.name;
+    saveNameBtn.textContent = renaming ? 'Saving…' : 'Rename';
+  }
+  function syncName() { if (!nameDirty && document.activeElement !== nameInput) nameInput.value = cur()?.name ?? ''; refreshRename(); }
+  async function saveName() {
+    const v = nameInput.value.trim();
+    if (!v || v === cur()?.name || renaming) return;
+    renaming = true; err = ''; refreshRename();
+    try {
+      const cam = await api.patch(`/api/cameras/${id}`, { name: v });
+      state.cameras = state.cameras.map((c) => (c.id === id ? { ...c, ...cam } : c));
+      nameDirty = false;
+    } catch (e) { err = e.message; }
+    renaming = false; nameInput.blur(); update();
+  }
+
   const saveListeners = (list) => api.put(`/api/cameras/${id}/settings`, { listeners: list }).catch((e) => { err = e.message; update(); });
 
   async function loadEvents() {
@@ -643,8 +670,10 @@ function cameraView(id) {
       if (state.cameras.length) head.replaceChildren(topbar('Camera', 'Removed', { back: '#/' }));
       return;
     }
-    // Don't rebuild sliders mid-drag.
+    // Don't rebuild sliders mid-drag, or the name field mid-edit (rebuilding drops focus).
+    if (document.activeElement === nameInput) return;
     if (document.activeElement?.type === 'range' && side.contains(document.activeElement)) return;
+    syncName();
     const st = c.status ?? {};
     head.replaceChildren(topbar(c.name, `UNIT ${c.id.slice(0, 8).toUpperCase()}`, { back: '#/', actions: [chip(st.stream ?? '', color.stream(st.stream), true)] }));
     side.replaceChildren(
@@ -674,6 +703,7 @@ function cameraView(id) {
           probe ? h('span.data-sm', { text: probe.ok ? `OK · ${probe.video.codec.toUpperCase()} ${probe.video.width}x${probe.video.height} · ${probe.latencyMs}ms` : `FAIL · ${probe.error}`, style: { color: probe.ok ? 'var(--green)' : 'var(--red)' } }) : null)),
       err ? h('div.err', { text: err }) : null,
       sectionHeader('Unit'),
+      h('div.glass', { style: { marginBottom: '10px' } }, renameRow),
       h('div', { style: { display: 'flex', gap: '10px' } },
         btn(c.enabled ? 'Disable feed' : 'Enable feed', () => api.patch(`/api/cameras/${id}`, { enabled: !c.enabled }).catch((e) => { err = e.message; update(); }), { variant: 'amber' }),
         btn(confirmDelete ? 'Confirm remove' : 'Remove', async () => {

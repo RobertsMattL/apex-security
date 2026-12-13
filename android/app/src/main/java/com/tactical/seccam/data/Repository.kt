@@ -64,6 +64,9 @@ class Repository(private val context: Context) {
     )
     val link get() = realtime.state
 
+    /** Is the TVPN up, when the server is on a TVPN address? Reconnects as soon as it comes up. */
+    val tvpn = TvpnMonitor(context, scope, serverUrl = { session.serverUrl }, onUp = { realtime.nudge() })
+
     init {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         cm?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
@@ -84,6 +87,7 @@ class Repository(private val context: Context) {
         if (createAccount) api.setup(url, username, password)
         api.login(url, username, password)
         alerts.clear()
+        tvpn.refresh()
         startIfSignedIn()
     }
 

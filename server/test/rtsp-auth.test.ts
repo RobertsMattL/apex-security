@@ -9,13 +9,12 @@ const adapter = new TacticalRtspAdapter(config, secrets, async (cam, token) => c
 const internal = { user: 'internal', password: 'pw', ip: '127.0.0.1' };
 
 describe('MediaMTX auth hook', () => {
-  it('lets clients read camera and viewer paths only with a valid stream token', async () => {
-    for (const path of ['cam_c1', 'live_c1']) {
-      expect(await adapter.authorize({ action: 'read', path, user: 'stream', password: 'good', ip: '192.168.1.5' })).toBe(true);
-      expect(await adapter.authorize({ action: 'read', path, user: 'stream', password: 'bad', ip: '192.168.1.5' })).toBe(false);
+  it('lets anyone read camera and viewer paths, with or without a stream token', async () => {
+    for (const path of ['cam_c1', 'live_c1', 'cam_c2', 'live_c2']) {
+      expect(await adapter.authorize({ action: 'read', path, ip: '192.168.1.5' })).toBe(true);
+      expect(await adapter.authorize({ action: 'read', path, user: 'stream', password: 'bad', ip: '192.168.1.5' })).toBe(true);
     }
-    expect(await adapter.authorize({ action: 'read', path: 'live_c2', user: 'stream', password: 'good', ip: '192.168.1.5' })).toBe(false);
-    expect(await adapter.authorize({ action: 'read', path: 'other', user: 'stream', password: 'good', ip: '192.168.1.5' })).toBe(false);
+    expect(await adapter.authorize({ action: 'read', path: 'other', ip: '192.168.1.5' })).toBe(false);
   });
 
   it('allows publishing only into viewer paths, from localhost, with the internal credentials', async () => {

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tactical.seccam.data.Repository
+import com.tactical.seccam.data.TvpnMonitor
 import com.tactical.seccam.ui.components.FullScreen
 import com.tactical.seccam.ui.components.GlassPanel
 import com.tactical.seccam.ui.components.StatusPip
@@ -55,7 +56,11 @@ fun LoginScreen(repo: Repository) {
         busy = true; error = null; status = null
         runCatching { repo.api.health(normalize(server)) }
             .onSuccess { setupRequired = it.optBoolean("setupRequired"); status = if (setupRequired == true) "SERVER FOUND · FIRST RUN" else "SERVER FOUND" }
-            .onFailure { setupRequired = null; error = "Server unreachable: ${it.message}" }
+            .onFailure { e ->
+                setupRequired = null
+                error = if (tvpnDown(normalize(server))) "Server unreachable: it's on the TVPN, and TVPN isn't running. Turn TVPN on and try again."
+                else "Server unreachable: ${e.message}"
+            }
         busy = false
     }
 
@@ -112,3 +117,8 @@ fun LoginScreen(repo: Repository) {
 }
 
 private fun normalize(s: String) = s.trim().trimEnd('/').let { if (it.startsWith("http://") || it.startsWith("https://")) it else "http://$it" }
+
+/** The server is on a TVPN address and no TVPN address is up on this phone. Does DNS: call off the main thread. */
+private suspend fun tvpnDown(url: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    TvpnMonitor.hostOnTvpn(url) == true && !TvpnMonitor.tvpnAddressUp()
+}

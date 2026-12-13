@@ -169,7 +169,15 @@ export class CameraManager {
     this.db
       .prepare('UPDATE cameras SET name = ?, rtsp_url = ?, username_enc = ?, password_enc = ?, transport = ?, enabled = ?, updated_at = ? WHERE id = ?')
       .run(merged.name, merged.rtspUrl, this.enc(merged.username), this.enc(merged.password), merged.transport, merged.enabled ? 1 : 0, Date.now(), id);
-    await this.applyPath(id);
+    // A rename alone doesn't touch the stream: don't reconfigure MediaMTX (and risk a reconnect) for it.
+    const streamChanged =
+      merged.rtspUrl !== cur.rtsp_url ||
+      merged.username !== this.dec(cur.username_enc) ||
+      merged.password !== this.dec(cur.password_enc) ||
+      merged.transport !== cur.transport ||
+      merged.enabled !== !!cur.enabled;
+    if (streamChanged) await this.applyPath(id);
+    else if (merged.name !== cur.name) log.info(`renamed camera ${cur.name} -> ${merged.name} (${id})`);
     const dto = this.get(id);
     this.bus.emit('camera.upserted', dto);
     return dto;

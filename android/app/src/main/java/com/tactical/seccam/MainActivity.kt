@@ -69,6 +69,12 @@ class MainActivity : ComponentActivity() {
         setContent { TacticalTheme { AppRoot(repo, pendingAlert.value) { pendingAlert.value = null } } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The user may have just switched TVPN on or off in its own app.
+        (application as SecCamApp).repo.tvpn.refresh()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_ALERT_ID)?.let { pendingAlert.value = it }
