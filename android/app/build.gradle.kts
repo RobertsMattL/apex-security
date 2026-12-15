@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tactical.seccam"
+    namespace = "com.apexsecurity.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tactical.seccam"
+        applicationId = "com.apexsecurity.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

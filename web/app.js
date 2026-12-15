@@ -59,8 +59,8 @@ const color = {
 // session + API
 // ---------------------------------------------------------------------------
 const store = {
-  get: (k) => { try { return localStorage.getItem(`tacsec.${k}`); } catch { return null; } },
-  set: (k, v) => { try { v == null ? localStorage.removeItem(`tacsec.${k}`) : localStorage.setItem(`tacsec.${k}`, v); } catch {} },
+  get: (k) => { try { return localStorage.getItem(`apexsec.${k}`); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(`apexsec.${k}`) : localStorage.setItem(`apexsec.${k}`, v); } catch {} },
 };
 
 class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }

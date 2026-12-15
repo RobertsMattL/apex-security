@@ -46,7 +46,7 @@ export interface Config {
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
-  const yoloDir = env.TACTICAL_YOLO_DIR ?? resolve(projectRoot, 'vendor', 'tacticalRtsp', 'yolo');
+  const yoloDir = env.YOLO_DIR ?? resolve(projectRoot, 'vendor', 'tacticalRtsp', 'yolo');
   const base: Config = {
     host: env.HOST ?? '0.0.0.0',
     port: num(env.PORT, 8780),

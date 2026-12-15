@@ -4,7 +4,7 @@ import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { AuthService } from '../auth/AuthService.js';
 import type { CameraManager } from '../cameras/CameraManager.js';
-import type { TacticalRtspAdapter } from '../rtsp/TacticalRtspAdapter.js';
+import type { RtspAdapter } from '../rtsp/RtspAdapter.js';
 import { logger } from '../util/log.js';
 
 const log = logger('live');
@@ -23,7 +23,7 @@ export class LiveStreamer {
   constructor(
     private auth: AuthService,
     private cameras: CameraManager,
-    private rtsp: TacticalRtspAdapter,
+    private rtsp: RtspAdapter,
     private ffmpeg: string,
   ) {}
 

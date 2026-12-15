@@ -43,7 +43,7 @@ export class SidecarDetector extends EventEmitter implements Detector {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       SRC_URL: this.readUrl,
-      TACTICAL_YOLO_DIR: d.yoloDir,
+      YOLO_DIR: d.yoloDir,
       RTSP_TRANSPORT: 'tcp', // local hop to MediaMTX: TCP is lossless and cheap on loopback
       YOLO_MODEL: d.model,
       YOLO_IMGSZ: String(d.imgsz),

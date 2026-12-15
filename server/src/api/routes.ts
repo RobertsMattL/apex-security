@@ -7,7 +7,7 @@ import type { CameraManager } from '../cameras/CameraManager.js';
 import type { Config } from '../config.js';
 import type { DetectionEvent, EventManager } from '../events/EventManager.js';
 import type { NotificationService } from '../notifications/NotificationService.js';
-import type { TacticalRtspAdapter } from '../rtsp/TacticalRtspAdapter.js';
+import type { RtspAdapter } from '../rtsp/RtspAdapter.js';
 import type { Secrets } from '../util/secrets.js';
 
 declare module 'fastify' {
@@ -22,7 +22,7 @@ export interface ApiDeps {
   cameras: CameraManager;
   events: EventManager;
   notifications: NotificationService;
-  rtsp: TacticalRtspAdapter;
+  rtsp: RtspAdapter;
   secrets: Secrets;
   onDeviceRevoked?: (deviceId: string) => void;
 }

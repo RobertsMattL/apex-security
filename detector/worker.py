@@ -4,7 +4,7 @@ Reuses tacticalRtsp's detection stack unmodified (vendor/tacticalRtsp/yolo):
   - stream.LatestFrame   drop-stale RTSP reader
   - stream.detect        YOLO + BoT-SORT re-ID tracking with voted labels (tracks.TrackLabels)
   - reid_fast.install    fast re-ID features on MPS
-  - overlay.render       tactical brackets/labels/HUD, used for the event snapshots
+  - overlay.render       corner brackets/labels/HUD, used for the event snapshots
 
 stream.py is imported as a module. It reads its settings from the environment at
 import time, so the Node server sets SRC_URL / YOLO_* before spawning this worker.
@@ -31,7 +31,7 @@ _proto = os.fdopen(os.dup(1), "w", buffering=1)
 os.dup2(2, 1)
 sys.stdout = sys.stderr
 
-YOLO_DIR = os.environ.get("TACTICAL_YOLO_DIR") or os.path.join(
+YOLO_DIR = os.environ.get("YOLO_DIR") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "vendor", "tacticalRtsp", "yolo"
 )
 sys.path.insert(0, os.path.abspath(YOLO_DIR))

@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import { tx, type DB } from '../db/database.js';
 import type { ListenerRegistry } from '../detection/listeners/index.js';
 import type { ListenerSettings } from '../detection/types.js';
-import { cameraPath, livePath, type TacticalRtspAdapter } from '../rtsp/TacticalRtspAdapter.js';
+import { cameraPath, livePath, type RtspAdapter } from '../rtsp/RtspAdapter.js';
 import type { Bus } from '../util/bus.js';
 import { logger } from '../util/log.js';
 import type { Secrets } from '../util/secrets.js';
@@ -56,7 +56,7 @@ export class CameraManager {
   constructor(
     private db: DB,
     private secrets: Secrets,
-    private rtsp: TacticalRtspAdapter,
+    private rtsp: RtspAdapter,
     private listeners: ListenerRegistry,
     private bus: Bus,
     private config: Config,

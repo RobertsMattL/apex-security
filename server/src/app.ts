@@ -13,7 +13,7 @@ import { SidecarDetector } from './detection/SidecarDetector.js';
 import { EventManager } from './events/EventManager.js';
 import { FfmpegClipRecorder, type ClipRecorder } from './events/ClipRecorder.js';
 import { NotificationService, type RetryPolicy } from './notifications/NotificationService.js';
-import { TacticalRtspAdapter } from './rtsp/TacticalRtspAdapter.js';
+import { RtspAdapter } from './rtsp/RtspAdapter.js';
 import { Bus } from './util/bus.js';
 import { logger } from './util/log.js';
 import { Secrets } from './util/secrets.js';
@@ -42,7 +42,7 @@ export async function createApp(config: Config, opts: AppOptions = {}) {
   const registry = new ListenerRegistry();
   const auth = new AuthService(db, secrets);
 
-  const rtsp = new TacticalRtspAdapter(config, secrets, (cameraId, token) => auth.verifyStream(token, cameraId));
+  const rtsp = new RtspAdapter(config, secrets, (cameraId, token) => auth.verifyStream(token, cameraId));
   const cameras = new CameraManager(db, secrets, rtsp, registry, bus, config);
   const notifications = new NotificationService(db, cameras, registry, bus, (eventId) => signedImageUrl(secrets, eventId), opts.retryPolicy);
   const clips =

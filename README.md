@@ -1,12 +1,29 @@
-# Apex Security — Tactical Security Camera System
+# Apex Security — Self-Hosted Security Camera System
 
 A self-hosted security camera server and Android app built on top of [tacticalRtsp](vendor/tacticalRtsp) (git submodule).
+
+## Quick install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RobertsMattL/apex-security/main/install.sh | bash
+```
+
+On the Mac that will host the server (see [Requirements](#requirements)), run the line above. It needs Homebrew. `install.sh` does steps 1–5 of [Setup](#setup):
+- installs node, ffmpeg, mediamtx and python@3.12 with Homebrew;
+- clones to `~/apex-security` with the submodule (set `APEX_DIR` to clone somewhere else);
+- creates the detector's Python environment and writes `.env`;
+- installs the server's packages and starts the server;
+- asks for the admin username and password and creates that account. Set `APEX_ADMIN_USER` and `APEX_ADMIN_PASS` to skip the prompt.
+
+Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. After it finishes, build the Android app ([step 7](#7-android-app)) and add your cameras.
+
+## How it works
 
 ```
 RTSP camera ──> MediaMTX (tacticalRtsp's streaming layer, managed by the server)
                   │  path cam_<id>, auto-reconnect, fan-out
                   ├──> detector/worker.py ─ tacticalRtsp yolo/: YOLO + BoT-SORT re-ID + overlay
-                  │        │  JSON lines: detections, snapshots (JPEG with tactical overlay)
+                  │        │  JSON lines: detections, snapshots (JPEG with HUD overlay)
                   │        ▼
                   │    Event Manager (threshold, clip/cooldown, notify once per track) ──> SQLite + data/events/*.jpg
                   │        │  ffmpeg stream-copies a clip from MediaMTX ──> data/events/*.mp4
@@ -60,7 +77,7 @@ To pick up tacticalRtsp updates: `git submodule update --remote vendor/tacticalR
 
 ```
 server/      Node 22 + TypeScript backend
-  src/rtsp/TacticalRtspAdapter.ts     MediaMTX lifecycle, paths via API, reader auth hook
+  src/rtsp/RtspAdapter.ts     MediaMTX lifecycle, paths via API, reader auth hook
   src/cameras/CameraManager.ts        camera CRUD, encrypted credentials, ffprobe test, status
   src/detection/                      DetectionEngine, SidecarDetector, listener registry (person, animal)
   src/events/EventManager.ts          thresholds, clip/cooldown windows, notify-once per track, frame capture
@@ -86,22 +103,9 @@ scripts/make-test-media.sh            builds test clips with people / animals
 - **An Android phone** (Android 8.0 or newer) for the app. The browser console at `http://<server>:8780` works without it.
 - The phone must be able to reach the server: the same network, or a VPN both are on.
 
-### Quick install (one line)
+### Quick install
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/RobertsMattL/apex-security/main/install.sh | bash
-```
-
-This needs Homebrew. `install.sh` does steps 1–5 below:
-- installs node, ffmpeg, mediamtx and python@3.12 with Homebrew;
-- clones to `~/apex-security` with the submodule (set `APEX_DIR` to clone somewhere else);
-- creates the detector's Python environment and writes `.env`;
-- installs the server's packages and starts the server;
-- asks for the admin username and password and creates that account. Set `APEX_ADMIN_USER` and `APEX_ADMIN_PASS` to skip the prompt.
-
-Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. After it finishes, build the Android app (step 7) and add your cameras.
-
-The numbered steps below do the same thing by hand.
+See [Quick install](#quick-install) at the top. The numbered steps below do the same thing by hand.
 
 ### 1. Prerequisites (server machine, macOS)
 

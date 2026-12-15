@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Config } from '../src/config.js';
-import { TacticalRtspAdapter } from '../src/rtsp/TacticalRtspAdapter.js';
+import { RtspAdapter } from '../src/rtsp/RtspAdapter.js';
 import type { Secrets } from '../src/util/secrets.js';
 
 const secrets = { internalRtspUser: 'internal', internalRtspPass: 'pw' } as Secrets;
 const config = { mediamtx: { apiPort: 1, rtspPort: 8564 }, ffmpeg: 'ffmpeg' } as unknown as Config;
-const adapter = new TacticalRtspAdapter(config, secrets, async (cam, token) => cam === 'c1' && token === 'good');
+const adapter = new RtspAdapter(config, secrets, async (cam, token) => cam === 'c1' && token === 'good');
 const internal = { user: 'internal', password: 'pw', ip: '127.0.0.1' };
 
 describe('MediaMTX auth hook', () => {
