@@ -52,19 +52,30 @@ scripts/make-test-media.sh            builds test clips with people / animals
 
 ## Setup
 
-### Quick install (macOS)
+### Requirements
+
+- **At least one IP camera that supports RTSP.** [This camera](https://www.amazon.com/dp/B0DKLSM8JB) is a good option. No camera yet? `scripts/fake-camera.sh` simulates two (see the end of this section).
+- **A computer on the cameras' local network (LAN) to host the server.** It stays on to record and send alerts. The installer supports macOS with [Homebrew](https://brew.sh). Apple Silicon is recommended: detection runs on the GPU.
+- Several GB of free disk space, for PyTorch and the YOLO model plus event clips and snapshots.
+- **An Android phone** (Android 8.0 or newer) for the app. The browser console at `http://<server>:8780` works without it.
+- The phone must be able to reach the server: the same network, or a VPN both are on.
+
+### Quick install (one line)
 
 ```bash
-gh api repos/RobertsMattL/apex-security/contents/install.sh -H 'Accept: application/vnd.github.raw' | bash
+curl -fsSL https://raw.githubusercontent.com/RobertsMattL/apex-security/main/install.sh | bash
 ```
 
-This needs Homebrew and the GitHub CLI signed in (`gh auth login`), because the repo is private. `install.sh` does steps 1–5 below:
+This needs Homebrew. `install.sh` does steps 1–5 below:
 - installs node, ffmpeg, mediamtx and python@3.12 with Homebrew;
 - clones to `~/apex-security` with the submodule (set `APEX_DIR` to clone somewhere else);
 - creates the detector's Python environment and writes `.env`;
-- installs the server's packages and starts the server.
+- installs the server's packages and starts the server;
+- asks for the admin username and password and creates that account. Set `APEX_ADMIN_USER` and `APEX_ADMIN_PASS` to skip the prompt.
 
-Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. The Android app is built separately (step 7).
+Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. After it finishes, build the Android app (step 7) and add your cameras.
+
+The numbered steps below do the same thing by hand.
 
 ### 1. Prerequisites (server machine, macOS)
 
@@ -171,7 +182,7 @@ If the server is only reachable over a VPN, the app shows a **VPN NOT RUNNING** 
 
 ### 8. First run
 
-Open the app, enter `http://<server-address>:8780`, tap **Probe**, then create the admin account. Or use curl:
+The quick installer already created the admin account; just sign in. After a manual setup, open the app, enter `http://<server-address>:8780`, tap **Probe**, then create the admin account. Or use curl:
 
 ```bash
 curl -XPOST localhost:8780/api/setup -H 'content-type: application/json' -d '{"username":"admin","password":"..."}'

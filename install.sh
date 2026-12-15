@@ -1,14 +1,16 @@
 #!/bin/bash
 # Apex Security server installer (macOS). Run it from a clone, or with the one-liner:
-#   gh api repos/RobertsMattL/apex-security/contents/install.sh -H 'Accept: application/vnd.github.raw' | bash
+#   curl -fsSL https://raw.githubusercontent.com/RobertsMattL/apex-security/main/install.sh | bash
 #
 # Installs the dependencies (Homebrew: node, ffmpeg, mediamtx, python@3.12), clones the repo with
 # its submodule (unless run from inside a clone), creates the detector's Python venv, writes .env,
-# installs the server's npm packages and starts the server. Safe to re-run: it updates in place.
+# installs the server's npm packages, starts the server and creates its admin account. Safe to re-run: it updates in place.
 #
 # Environment:
 #   APEX_DIR=~/apex-security   where to clone (ignored when run from inside a clone)
 #   APEX_NO_START=1            install only, don't start the server
+#   APEX_ADMIN_USER / APEX_ADMIN_PASS
+#                              the server's admin account; asked for when unset
 set -euo pipefail
 
 REPO="RobertsMattL/apex-security"
@@ -52,11 +54,7 @@ else
     git -C "$ROOT" pull --ff-only
   else
     say "Cloning $REPO into $ROOT"
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-      gh repo clone "$REPO" "$ROOT"
-    else
-      git clone "https://github.com/$REPO.git" "$ROOT"
-    fi
+    git clone "https://github.com/$REPO.git" "$ROOT"
   fi
 fi
 cd "$ROOT"
@@ -90,6 +88,8 @@ mkdir -p data
 
 if [ "${APEX_NO_START:-}" = "1" ]; then
   say "Installed. Start the server with:  nohup $ROOT/scripts/run-server.sh >/dev/null 2>&1 &"
+  echo "Then create the admin account in the app or the browser console."
+  exit 0
 elif pgrep -f "$ROOT/scripts/run-server.sh" >/dev/null; then
   say "The server is already running. Restart it to pick up changes:"
   echo "    pkill -f run-server.sh; pkill -f 'tsx src/index.ts'; nohup $ROOT/scripts/run-server.sh >/dev/null 2>&1 &"
@@ -99,7 +99,51 @@ else
   disown || true
 fi
 
+# --- Admin account --------------------------------------------------------------------------
+env_val() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -e "s/^[\"']//" -e "s/[\"']$//"; }
+PORT="$(env_val PORT)"; PORT="${PORT:-8780}"
+SCHEME=http; CURL=(curl -fsS)
+if [ -n "$(env_val TLS_CERT)" ]; then SCHEME=https; CURL+=(-k); fi
+BASE="$SCHEME://127.0.0.1:$PORT"
+
+say "Waiting for the server"
+health=""
+for _ in $(seq 1 60); do
+  health="$("${CURL[@]}" "$BASE/api/health" 2>/dev/null || true)"
+  [ -n "$health" ] && break
+  sleep 1
+done
+[ -n "$health" ] || die "the server didn't come up on $BASE: see $ROOT/data/server.log"
+
+if [[ "$health" == *'"setupRequired":true'* ]]; then
+  ADMIN_USER="${APEX_ADMIN_USER:-}"
+  ADMIN_PASS="${APEX_ADMIN_PASS:-}"
+  if [ -z "$ADMIN_USER" ] || [ -z "$ADMIN_PASS" ]; then
+    [ -r /dev/tty ] || die "no terminal to ask for the admin account: set APEX_ADMIN_USER and APEX_ADMIN_PASS"
+    say "Create the server's admin account"
+    while [ -z "$ADMIN_USER" ]; do
+      read -r -p "  Username: " ADMIN_USER </dev/tty
+    done
+    while [ -z "$ADMIN_PASS" ]; do
+      read -r -s -p "  Password (8+ characters): " p1 </dev/tty; echo
+      if [ "${#p1}" -lt 8 ]; then echo "  Too short."; continue; fi
+      read -r -s -p "  Confirm password: " p2 </dev/tty; echo
+      if [ "$p1" = "$p2" ]; then ADMIN_PASS="$p1"; else echo "  Passwords don't match."; fi
+    done
+  fi
+  [ "${#ADMIN_PASS}" -ge 8 ] || die "the admin password must be at least 8 characters."
+  body="$(ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" node -e \
+    'process.stdout.write(JSON.stringify({username: process.env.ADMIN_USER, password: process.env.ADMIN_PASS}))')"
+  if printf '%s' "$body" | "${CURL[@]}" -o /dev/null -X POST "$BASE/api/setup" -H 'content-type: application/json' --data-binary @-; then
+    say "Admin account '$ADMIN_USER' created"
+  else
+    die "creating the admin account failed: see $ROOT/data/server.log"
+  fi
+else
+  say "The server already has an admin account; keeping it"
+fi
+
 ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
 echo
-echo "Done. Open http://${ip:-<this-machine>}:8780 in a browser, or the Android app,"
-echo "to create the admin account. Setup details: $ROOT/README.md"
+echo "Done. Sign in at http://${ip:-<this-machine>}:$PORT (browser) or in the Android app"
+echo "with the admin account. Setup details: $ROOT/README.md"
