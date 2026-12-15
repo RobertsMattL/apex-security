@@ -18,6 +18,30 @@ RTSP camera ──> MediaMTX (tacticalRtsp's streaming layer, managed by the ser
                   └──> Android live view (RTSP, short-lived stream token) <─────────────┘
 ```
 
+## Screenshots
+
+The server also hosts a web console at `http://<server>:8780/`. These screenshots show it running against the [test cameras](#try-it-without-a-camera).
+
+**Dashboard:** camera status, detector state and recent detections.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Live wall:** every camera at once.
+
+![Live wall](docs/screenshots/live.png)
+
+**Camera:** live view, per-class detection listeners (threshold, clip length, notifications) and link telemetry.
+
+![Camera](docs/screenshots/camera.png)
+
+**Event:** the recorded clip and detection frame for one detection.
+
+![Event](docs/screenshots/event.png)
+
+**Add camera:** connection test before a camera is saved.
+
+![Add camera](docs/screenshots/add-camera.png)
+
 ## What is reused from tacticalRtsp (unmodified)
 
 | tacticalRtsp | Used for |
