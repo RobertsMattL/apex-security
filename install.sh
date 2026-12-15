@@ -19,6 +19,11 @@ PY_FORMULA="python@3.12"
 say()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# Everything runs inside main(), called on the last line: with `curl ... | bash`, bash reads the
+# script from stdin as it goes, so a command that reads stdin (brew does) would swallow the rest
+# of it. Defining main first makes bash read the whole script before running any of it, and
+# main's stdin is /dev/null. Prompts read from /dev/tty.
+main() {
 [ "$(uname -s)" = "Darwin" ] || die "this installer supports macOS only."
 
 # --- Homebrew -------------------------------------------------------------------------------
@@ -147,3 +152,6 @@ ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
 echo
 echo "Done. Sign in at http://${ip:-<this-machine>}:$PORT (browser) or in the Android app"
 echo "with the admin account. Setup details: $ROOT/README.md"
+}
+
+main "$@" </dev/null
