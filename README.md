@@ -50,38 +50,140 @@ scripts/fake-camera.sh                simulated IP cameras (MediaMTX + looped cl
 scripts/make-test-media.sh            builds test clips with people / animals
 ```
 
-## Running
+## Setup
 
-Requirements: Node ≥ 22.13, `ffmpeg`/`ffprobe`, `mediamtx` (`brew install mediamtx`), and a tacticalRtsp YOLO venv.
+### Quick install (macOS)
 
 ```bash
-git submodule update --init
-cp .env.example .env          # set DETECTOR_PYTHON / DETECTOR_MODEL (see comments)
-cd server && npm install && npm run dev
+gh api repos/RobertsMattL/apex-security/contents/install.sh -H 'Accept: application/vnd.github.raw' | bash
 ```
 
-The server listens on `:8780` (HTTP + WebSocket `/ws`) and starts MediaMTX on RTSP `:8564`, with its API on `127.0.0.1:9987`. These defaults avoid tacticalRtsp's own MediaMTX ports (8554/9997), so both can run at once.
+This needs Homebrew and the GitHub CLI signed in (`gh auth login`), because the repo is private. `install.sh` does steps 1–5 below:
+- installs node, ffmpeg, mediamtx and python@3.12 with Homebrew;
+- clones to `~/apex-security` with the submodule (set `APEX_DIR` to clone somewhere else);
+- creates the detector's Python environment and writes `.env`;
+- installs the server's packages and starts the server.
 
-First run: open the app, enter `http://<this-machine-lan-ip>:8780`, tap **Probe**, then create the admin account. Or use curl:
+Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. The Android app is built separately (step 7).
+
+### 1. Prerequisites (server machine, macOS)
+
+- Node.js 22.13 or newer
+- `ffmpeg` / `ffprobe` and `mediamtx`
+- Python 3 for the detector (it needs PyTorch, so use a Python version PyTorch supports)
+
+```bash
+brew install node@22 ffmpeg mediamtx
+```
+
+### 2. Clone with the submodule
+
+```bash
+git clone --recurse-submodules https://github.com/RobertsMattL/apex-security.git
+cd apex-security
+# or, in an existing clone:
+git submodule update --init
+```
+
+### 3. Detector environment
+
+The detector runs on tacticalRtsp's YOLO code, which needs its own Python venv. The submodule ships without one:
+
+```bash
+python3 -m venv vendor/tacticalRtsp/yolo/.venv
+vendor/tacticalRtsp/yolo/.venv/bin/pip install -r vendor/tacticalRtsp/yolo/requirements.txt
+```
+
+If you already have a tacticalRtsp checkout with a working venv, you can point at that one instead (step 4).
+
+### 4. Configure
+
+```bash
+cp .env.example .env
+```
+
+Then edit `.env`:
+
+- **`DETECTOR_PYTHON`**: the venv's Python, e.g. `vendor/tacticalRtsp/yolo/.venv/bin/python` as an absolute path. If you leave it unset, the server uses that venv by default. The example file points at another machine's paths: change or remove them.
+- **`DETECTOR_MODEL`**: the YOLO weights file. If unset, it defaults to `yolo11s.pt`.
+- **`PUBLIC_HOST`** (optional): the address phones use to reach this machine. Set it if the address in the RTSP URLs the server hands out is wrong.
+- Leave the ports at their defaults unless something else is using them. Set `DETECTOR_ENABLED=false` to run without detection.
+
+Values already set in the environment override `.env`.
+
+### 5. Start the server
+
+```bash
+cd server
+npm install
+npm run dev        # restarts on code changes
+```
+
+The server listens on `:8780` (HTTP + WebSocket `/ws`) and starts MediaMTX on RTSP `:8564`, with its API on `127.0.0.1:9987`. These defaults avoid tacticalRtsp's own MediaMTX ports (8554/9997), so both can run at once. The browser console is served at `http://<host>:8780/`.
+
+To keep it running in the background (restarts on exit, logs to `data/server.log`):
+
+```bash
+nohup scripts/run-server.sh >/dev/null 2>&1 &
+# stop:  pkill -f run-server.sh; pkill -f "tsx src/index.ts"
+```
+
+Start it from a terminal, not directly from launchd. macOS grants Local Network access (needed to reach cameras on the LAN) to the terminal app, and a process launchd starts directly doesn't get it.
+
+### 6. Start at login (optional)
+
+`scripts/start-server.command` starts `run-server.sh` unless it is already running. To run it at login through iTerm, save the following as `~/Library/LaunchAgents/com.apexsecurity.server.plist`, replacing `/path/to/apex-security` with your clone's location:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.apexsecurity.server</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/open</string><string>-g</string><string>-a</string><string>iTerm</string>
+    <string>/path/to/apex-security/scripts/start-server.command</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>StandardErrorPath</key><string>/path/to/apex-security/data/launchagent.log</string>
+</dict>
+</plist>
+```
+
+```bash
+launchctl load ~/Library/LaunchAgents/com.apexsecurity.server.plist
+```
+
+### 7. Android app
+
+Requirements: JDK 17 or newer and the Android SDK. Point the build at the SDK with `ANDROID_HOME`, or with `sdk.dir=...` in `android/local.properties`.
+
+```bash
+cd android
+./gradlew assembleDebug -PapexServerUrl=http://<server-address>:8780
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+`-PapexServerUrl` sets the address pre-filled on the sign-in screen. Without it, the build uses the address in `android/app/build.gradle.kts`. You can always edit the address on the sign-in screen.
+
+If the server is only reachable over a VPN, the app shows a **VPN NOT RUNNING** banner while the VPN is off. Its **Open VPN** button opens the phone's VPN settings.
+
+### 8. First run
+
+Open the app, enter `http://<server-address>:8780`, tap **Probe**, then create the admin account. Or use curl:
 
 ```bash
 curl -XPOST localhost:8780/api/setup -H 'content-type: application/json' -d '{"username":"admin","password":"..."}'
 ```
 
-Try it without a camera:
+### Try it without a camera
 
 ```bash
 scripts/fake-camera.sh   # rtsp://cam:camPass1@127.0.0.1:8654/driveway and /backyard
 ```
 
 Then add those URLs as cameras in the app. The backyard clip has cats (enable animal detection) and both clips have people.
-
-### Android
-
-```bash
-cd android && ./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
 
 ## Event clips and cooldown
 
