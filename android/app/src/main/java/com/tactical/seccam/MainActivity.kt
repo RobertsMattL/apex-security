@@ -71,8 +71,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // The user may have just switched TVPN on or off in its own app.
-        (application as SecCamApp).repo.tvpn.refresh()
+        // The user may have just switched VPN on or off in its own app.
+        (application as SecCamApp).repo.vpn.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -58,7 +58,7 @@ import com.tactical.seccam.ui.components.TacField
 import com.tactical.seccam.ui.components.TacSlider
 import com.tactical.seccam.ui.components.ToggleRow
 import com.tactical.seccam.ui.components.TopBar
-import com.tactical.seccam.ui.components.TvpnBanner
+import com.tactical.seccam.ui.components.VpnBanner
 import com.tactical.seccam.ui.components.streamColor
 import com.tactical.seccam.ui.theme.Tac
 import kotlinx.coroutines.launch
@@ -111,7 +111,7 @@ fun CameraDetailScreen(repo: Repository, cameraId: String, onBack: () -> Unit, o
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 14.dp)) {
                 Spacer(Modifier.height(12.dp))
-                TvpnBanner(repo, Modifier.padding(bottom = 12.dp))
+                VpnBanner(repo, Modifier.padding(bottom = 12.dp))
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(3.dp)).clickable { fullscreen = true }) {
                     LivePlayer(cam.id, Modifier.fillMaxSize(), online = cam.status.online)
                 }

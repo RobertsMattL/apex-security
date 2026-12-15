@@ -8,12 +8,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Lets the app open the TVPN app when the server is on the TVPN and it isn't running. -->
-    <queries>
-        <package android:name="com.example.vpn.app" />
-        <package android:name="com.example.vpn.app.debug" />
-    </queries>
-
     <application
         android:name=".SecCamApp"
         android:allowBackup="false"
