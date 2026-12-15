@@ -15,7 +15,7 @@ On the Mac that will host the server (see [Requirements](#requirements)), run th
 - installs the server's packages and starts the server;
 - asks for the admin username and password and creates that account. Set `APEX_ADMIN_USER` and `APEX_ADMIN_PASS` to skip the prompt.
 
-Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. After it finishes, build the Android app ([step 7](#7-android-app)) and add your cameras.
+Set `APEX_NO_START=1` to install without starting the server. Running it again updates the install. From an existing clone, run `./install.sh`. After it finishes, install the Android app ([download the APK](https://github.com/RobertsMattL/apex-security/releases/latest), or see [step 7](#7-android-app)) and add your cameras.
 
 ## How it works
 
@@ -36,6 +36,8 @@ RTSP camera ──> MediaMTX (tacticalRtsp's streaming layer, managed by the ser
 ```
 
 ## Screenshots
+
+### Web console
 
 The server also hosts a web console at `http://<server>:8780/`. These screenshots show it running against the [test cameras](#try-it-without-a-camera), which loop photos of a front yard, a backyard and a street at night.
 
@@ -58,6 +60,17 @@ The server also hosts a web console at `http://<server>:8780/`. These screenshot
 **Add camera:** connection test before a camera is saved.
 
 ![Add camera](docs/screenshots/add-camera.png)
+
+### Android app
+
+The same server, in the Android app ([download the APK](https://github.com/RobertsMattL/apex-security/releases/latest)): the dashboard, a camera's live view with its detection settings, the alert inbox, and one alert's recorded clip.
+
+<p>
+  <img src="docs/screenshots/android/dashboard.png" width="24%" alt="Android dashboard">
+  <img src="docs/screenshots/android/camera.png" width="24%" alt="Android live camera view">
+  <img src="docs/screenshots/android/alerts.png" width="24%" alt="Android alerts">
+  <img src="docs/screenshots/android/event.png" width="24%" alt="Android event clip">
+</p>
 
 Camera photos from Wikimedia Commons: [Burthe Street, New Orleans – Mailman](https://commons.wikimedia.org/wiki/File:Burthe_Street,_New_Orleans_15_Feb_2023_-_Mailman.jpg) by Infrogmation of New Orleans ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)); [My dog in the backyard](https://commons.wikimedia.org/wiki/File:My_dog_in_the_backyard.jpg) by St.ChromaLover15 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0)); [A quiet residential street at night](https://commons.wikimedia.org/wiki/File:DSC_8327_A_quiet_residential_street_at_night_softly_lit_by_a_bright_streetlamp_as_a_lone_pedestrian_crosses_the_road_near_parked_scooters_and_small_homes.jpg) by PattayaPatrol ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)). Cropped, with a lens and night-mode effect added; a For Sale sign is painted out of the first.
 
@@ -91,6 +104,7 @@ detector/worker.py                    detection sidecar (one process per camera)
 android/                              Kotlin + Jetpack Compose app
 scripts/fake-camera.sh                simulated IP cameras (MediaMTX + looped clips, with RTSP auth)
 scripts/make-test-media.sh            builds test clips with people / animals
+scripts/release-android.sh            signed release APK -> GitHub release
 ```
 
 ## Setup
@@ -198,7 +212,9 @@ launchctl load ~/Library/LaunchAgents/com.apexsecurity.server.plist
 
 ### 7. Android app
 
-Requirements: JDK 17 or newer and the Android SDK. Point the build at the SDK with `ANDROID_HOME`, or with `sdk.dir=...` in `android/local.properties`.
+**Download:** get `apex-security-<version>.apk` from the [latest release](https://github.com/RobertsMattL/apex-security/releases/latest) and open it on the phone (Android 8.0 or later). Android asks you to allow installs from your browser or file manager the first time. On the sign-in screen, enter the server's address, for example `http://192.168.1.20:8780`.
+
+**Build it yourself:** you need JDK 17 or newer and the Android SDK. Point the build at the SDK with `ANDROID_HOME`, or with `sdk.dir=...` in `android/local.properties`.
 
 ```bash
 cd android
@@ -206,7 +222,9 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`-PapexServerUrl` sets the address pre-filled on the sign-in screen. Without it, the build uses the address in `android/app/build.gradle.kts`. You can always edit the address on the sign-in screen.
+`-PapexServerUrl` pre-fills the address on the sign-in screen; without it the field starts empty. You can always edit the address on the sign-in screen.
+
+**Publish a release:** `scripts/release-android.sh` builds the signed release APK and attaches it to a GitHub release tagged `v<versionName>`. It reads the signing key's location and password from `~/.apex-security/signing.properties` (or the file named by `APEX_SIGNING`). Keep that key: Android only installs updates signed with the same one.
 
 If the server is only reachable over a VPN, the app shows a **VPN NOT RUNNING** banner while the VPN is off. Its **Open VPN** button opens the phone's VPN settings.
 

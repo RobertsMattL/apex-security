@@ -14,3 +14,4 @@ android/.kotlin/
 .DS_Store
 auto.crt
 auto.key
+dist/

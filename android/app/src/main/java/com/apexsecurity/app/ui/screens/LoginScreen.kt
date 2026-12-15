@@ -80,7 +80,7 @@ fun LoginScreen(repo: Repository) {
 
             GlassPanel(Modifier.fillMaxWidth().widthIn(max = 460.dp), accent = Apex.Cyan.copy(alpha = 0.6f), padding = 18.dp) {
                 Text("// UPLINK", style = Apex.Label.copy(color = Apex.Cyan))
-                ApexField("Server address", server, { server = it; setupRequired = null; status = null }, placeholder = BuildConfig.DEFAULT_SERVER_URL, keyboard = KeyboardType.Uri)
+                ApexField("Server address", server, { server = it; setupRequired = null; status = null }, placeholder = BuildConfig.DEFAULT_SERVER_URL.ifBlank { "http://192.168.1.20:8780" }, keyboard = KeyboardType.Uri)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ApexButton("Probe", { probe() }, enabled = !busy)
                     status?.let { Text(it, style = Apex.DataSmall.copy(color = Apex.Green)) }

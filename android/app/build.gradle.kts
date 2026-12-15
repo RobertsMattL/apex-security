@@ -14,14 +14,27 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        // Pre-filled on the sign-in screen. Override with -PapexServerUrl=http://host:8780
-        val serverUrl = (project.findProperty("apexServerUrl") as String?) ?: "http://100.69.103.181:8780"
+        // Pre-filled on the sign-in screen (blank by default). Set with -PapexServerUrl=http://host:8780
+        val serverUrl = (project.findProperty("apexServerUrl") as String?) ?: ""
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$serverUrl\"")
+    }
+
+    // Release signing: pass -PapexKeystore=/path/release.jks -PapexKeystorePassword=... (see
+    // scripts/release-android.sh). Without them the release APK is left unsigned.
+    val keystore = (project.findProperty("apexKeystore") as String?)?.let { file(it) }
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = keystore
+            storePassword = project.findProperty("apexKeystorePassword") as String
+            keyAlias = (project.findProperty("apexKeyAlias") as String?) ?: "apex"
+            keyPassword = (project.findProperty("apexKeyPassword") as String?) ?: storePassword
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
