@@ -23,6 +23,8 @@ function h(tag, attrs = {}, ...children) {
   }
   return el;
 }
+/** Children for replaceChildren(), which (unlike h) neither flattens arrays nor skips null/false. */
+const nodes = (...children) => children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false);
 const $app = document.getElementById('app');
 const $toasts = document.getElementById('toasts');
 
@@ -676,7 +678,7 @@ function cameraView(id) {
     syncName();
     const st = c.status ?? {};
     head.replaceChildren(topbar(c.name, `UNIT ${c.id.slice(0, 8).toUpperCase()}`, { back: '#/', actions: [chip(st.stream ?? '', color.stream(st.stream), true)] }));
-    side.replaceChildren(
+    side.replaceChildren(...nodes(
       sectionHeader('Alerts'),
       h('div.glass', {}, toggleRow('Notifications', 'Push alerts for this camera to your devices', c.notificationsEnabled, (on) => api.put(`/api/cameras/${id}/settings`, { notificationsEnabled: on }).catch((e) => { err = e.message; update(); }), { c: 'var(--amber)' })),
       sectionHeader('Detection listeners'),
@@ -709,7 +711,7 @@ function cameraView(id) {
         btn(confirmDelete ? 'Confirm remove' : 'Remove', async () => {
           if (!confirmDelete) { confirmDelete = true; return update(); }
           try { await api.del(`/api/cameras/${id}`); location.hash = '#/'; } catch (e) { err = e.message; update(); }
-        }, { variant: 'red', primary: confirmDelete })));
+        }, { variant: 'red', primary: confirmDelete }))));
     if (state.eventsVersion !== lastEventsVersion) { lastEventsVersion = state.eventsVersion; loadEvents(); }
   }
 
