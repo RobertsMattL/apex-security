@@ -20,7 +20,7 @@ RTSP camera ──> MediaMTX (tacticalRtsp's streaming layer, managed by the ser
 
 ## Screenshots
 
-The server also hosts a web console at `http://<server>:8780/`. These screenshots show it running against the [test cameras](#try-it-without-a-camera).
+The server also hosts a web console at `http://<server>:8780/`. These screenshots show it running against the [test cameras](#try-it-without-a-camera), which loop photos of a front yard, a backyard and a street at night.
 
 **Dashboard:** camera status, detector state and recent detections.
 
@@ -41,6 +41,8 @@ The server also hosts a web console at `http://<server>:8780/`. These screenshot
 **Add camera:** connection test before a camera is saved.
 
 ![Add camera](docs/screenshots/add-camera.png)
+
+Camera photos from Wikimedia Commons: [Burthe Street, New Orleans – Mailman](https://commons.wikimedia.org/wiki/File:Burthe_Street,_New_Orleans_15_Feb_2023_-_Mailman.jpg) by Infrogmation of New Orleans ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)); [My dog in the backyard](https://commons.wikimedia.org/wiki/File:My_dog_in_the_backyard.jpg) by St.ChromaLover15 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0)); [A quiet residential street at night](https://commons.wikimedia.org/wiki/File:DSC_8327_A_quiet_residential_street_at_night_softly_lit_by_a_bright_streetlamp_as_a_lone_pedestrian_crosses_the_road_near_parked_scooters_and_small_homes.jpg) by PattayaPatrol ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)). Cropped, with a lens and night-mode effect added; a For Sale sign is painted out of the first.
 
 ## What is reused from tacticalRtsp (unmodified)
 
@@ -78,7 +80,7 @@ scripts/make-test-media.sh            builds test clips with people / animals
 
 ### Requirements
 
-- **At least one IP camera that supports RTSP.** [This camera](https://www.amazon.com/dp/B0DKLSM8JB) is a good option. No camera yet? `scripts/fake-camera.sh` simulates two (see the end of this section).
+- **At least one IP camera that supports RTSP.** [This camera](https://www.amazon.com/dp/B0DKLSM8JB) is a good option. No camera yet? `scripts/fake-camera.sh` simulates three (see the end of this section).
 - **A computer on the cameras' local network (LAN) to host the server.** It stays on to record and send alerts. The installer supports macOS with [Homebrew](https://brew.sh). Apple Silicon is recommended: detection runs on the GPU.
 - Several GB of free disk space, for PyTorch and the YOLO model plus event clips and snapshots.
 - **An Android phone** (Android 8.0 or newer) for the app. The browser console at `http://<server>:8780` works without it.
@@ -215,10 +217,10 @@ curl -XPOST localhost:8780/api/setup -H 'content-type: application/json' -d '{"u
 ### Try it without a camera
 
 ```bash
-scripts/fake-camera.sh   # rtsp://cam:camPass1@127.0.0.1:8654/driveway and /backyard
+scripts/fake-camera.sh   # rtsp://cam:camPass1@127.0.0.1:8654/frontyard, /backyard and /street
 ```
 
-Then add those URLs as cameras in the app. The backyard clip has cats (enable animal detection) and both clips have people.
+Then add those URLs as cameras in the app. The front yard and street clips have a person; the backyard clip has a dog (enable animal detection on it).
 
 ## Event clips and cooldown
 

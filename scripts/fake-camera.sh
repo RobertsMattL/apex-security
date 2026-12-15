@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Simulates IP cameras: a separate MediaMTX on :8654 (needs RTSP auth, like a real camera)
 # with looped test clips published as rtsp://cam:camPass1@127.0.0.1:8654/<name>.
-#   scripts/fake-camera.sh                      # driveway + backyard
+#   scripts/fake-camera.sh                      # frontyard + backyard + street
 #   scripts/fake-camera.sh path/to/clip.mp4 ... # your own clips (path name = file name)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PORT=${FAKECAM_PORT:-8654}
 dir=data/fakecam; mkdir -p "$dir"
-if [ $# -eq 0 ]; then scripts/make-test-media.sh; set -- data/testmedia/driveway.mp4 data/testmedia/backyard.mp4; fi
+if [ $# -eq 0 ]; then scripts/make-test-media.sh; set -- data/testmedia/frontyard.mp4 data/testmedia/backyard.mp4 data/testmedia/street.mp4; fi
 cat > "$dir/mediamtx.yml" <<YML
 logLevel: warn
 rtspAddress: :$PORT
