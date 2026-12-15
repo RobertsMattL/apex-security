@@ -91,9 +91,53 @@ say "Installing server packages"
 (cd server && npm install --no-audit --no-fund --loglevel=error)
 mkdir -p data
 
+# --- Where the server is reachable ---------------------------------------------------------
+# A setting from .env, or nothing if it isn't set (always succeeds, so set -e doesn't stop the script).
+env_val() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -e "s/^[\"']//" -e "s/[\"']$//" || true; }
+PORT="$(env_val PORT)"; PORT="${PORT:-8780}"
+SCHEME=http; CURL=(curl -fsS)
+if [ -n "$(env_val TLS_CERT)" ]; then SCHEME=https; CURL+=(-k); fi
+BASE="$SCHEME://127.0.0.1:$PORT"
+RTSP_PORT="$(env_val RTSP_PORT)"; RTSP_PORT="${RTSP_PORT:-8564}"
+API_PORT="$(env_val MEDIAMTX_API_PORT)"; API_PORT="${API_PORT:-9987}"
+WS_SCHEME=ws; [ "$SCHEME" = https ] && WS_SCHEME=wss
+
+# "label address" lines: PUBLIC_HOST, then LAN and VPN (100.64.0.0/10) IPv4 addresses.
+host_lines() {
+  local pub; pub="$(env_val PUBLIC_HOST)"
+  [ -n "$pub" ] && echo "PUBLIC_HOST $pub"
+  ifconfig 2>/dev/null | awk '/inet /{print $2}' | while read -r a; do
+    case "$a" in
+      127.*) ;;
+      10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) echo "LAN $a" ;;
+      100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) echo "VPN $a" ;;
+      *) echo "other $a" ;;
+    esac
+  done
+}
+
+print_endpoints() {
+  local first=""
+  echo
+  printf '\033[1mServer endpoints\033[0m\n'
+  echo "  Web console + REST API (also the server address for the Android app):"
+  while read -r label addr; do
+    [ -z "$first" ] && first="$addr"
+    printf '    %-28s %s\n' "$SCHEME://$addr:$PORT" "($label)"
+  done < <(host_lines)
+  printf '    %-28s %s\n' "$SCHEME://localhost:$PORT" "(this machine)"
+  local h="${first:-localhost}"
+  echo "  WebSocket:     $WS_SCHEME://$h:$PORT/ws"
+  echo "  Health check:  $SCHEME://$h:$PORT/api/health"
+  echo "  RTSP (live):   rtsp://$h:$RTSP_PORT/cam_<camera-id>   (needs a stream token from the API)"
+  echo "  MediaMTX API:  http://127.0.0.1:$API_PORT   (this machine only)"
+  echo "  Server log:    $ROOT/data/server.log"
+}
+
 if [ "${APEX_NO_START:-}" = "1" ]; then
   say "Installed. Start the server with:  nohup $ROOT/scripts/run-server.sh >/dev/null 2>&1 &"
   echo "Then create the admin account in the app or the browser console."
+  print_endpoints
   exit 0
 elif pgrep -f "$ROOT/scripts/run-server.sh" >/dev/null; then
   say "The server is already running. Restart it to pick up changes:"
@@ -105,11 +149,6 @@ else
 fi
 
 # --- Admin account --------------------------------------------------------------------------
-env_val() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -e "s/^[\"']//" -e "s/[\"']$//"; }
-PORT="$(env_val PORT)"; PORT="${PORT:-8780}"
-SCHEME=http; CURL=(curl -fsS)
-if [ -n "$(env_val TLS_CERT)" ]; then SCHEME=https; CURL+=(-k); fi
-BASE="$SCHEME://127.0.0.1:$PORT"
 
 say "Waiting for the server"
 health=""
@@ -148,10 +187,10 @@ else
   say "The server already has an admin account; keeping it"
 fi
 
-ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
+print_endpoints
 echo
-echo "Done. Sign in at http://${ip:-<this-machine>}:$PORT (browser) or in the Android app"
-echo "with the admin account. Setup details: $ROOT/README.md"
+echo "Sign in with the admin account in the browser or the Android app."
+echo "Setup details: $ROOT/README.md"
 }
 
 main "$@" </dev/null
